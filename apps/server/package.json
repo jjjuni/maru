@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/index.js",
+    "dev": "node --watch src/index.js --port=3000",
     "start": "node src/index.js",
     "test": "node --test"
   },

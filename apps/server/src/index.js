@@ -2,6 +2,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { createStore } from './store.js';
 import { attachSocket } from './socket.js';
 
@@ -43,6 +44,8 @@ export async function start(port = 3000, { leaveGraceMs = 10_000 } = {}) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { port } = await start(Number(process.env.PORT) || 3000);
+  // --port wins over PORT: dev pins 3000 (Vite proxies there) even if the environment sets PORT for something else.
+  const { values } = parseArgs({ options: { port: { type: 'string' } } });
+  const { port } = await start(Number(values.port ?? process.env.PORT) || 3000);
   console.log(`마루 서버 → http://localhost:${port}`);
 }
