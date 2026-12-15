@@ -2,6 +2,7 @@ import { session, socket, voice } from '../socket.js';
 import { STATUS } from '../lib/format.js';
 import { Avatar } from './Avatar.jsx';
 import { Icon } from './Icon.jsx';
+import { MINI, SUB } from './ui.js';
 
 export function VoicePanel({ maru, members, onJoin, onCreate }) {
   const inVoice = new Set(maru.voices.flatMap((v) => v.people.map((p) => p.userId)));
@@ -9,10 +10,10 @@ export function VoicePanel({ maru, members, onJoin, onCreate }) {
   const others = members.filter((u) => !inVoice.has(u.id)).sort((a, b) => order[a.status] - order[b.status]);
   const byId = Object.fromEntries(members.map((u) => [u.id, u]));
   return (
-    <aside className="right" aria-label="음성채팅">
-      <div className="right-head">
-        <h2>음성채팅</h2>
-        <button className="mini" aria-label="음성채팅 추가" onClick={onCreate}>
+    <aside className="flex w-[300px] flex-none flex-col gap-3 overflow-y-auto py-1" aria-label="음성채팅">
+      <div className="flex items-center justify-between px-1.5 pt-3">
+        <h2 className="text-[15px] font-bold">음성채팅</h2>
+        <button className={MINI} aria-label="음성채팅 추가" onClick={onCreate}>
           <Icon name="plus" />
         </button>
       </div>
@@ -20,36 +21,36 @@ export function VoicePanel({ maru, members, onJoin, onCreate }) {
         const mine = v.id === voice.roomId;
         const n = v.people.length;
         return (
-          <section key={v.id} className={mine ? 'vcard on' : n ? 'vcard' : 'vcard empty'} aria-label={v.name}>
-            <div className="vhead">
+          <section key={v.id} className={`flex flex-col rounded-2xl p-4 ${mine ? 'gap-3.5 border-[1.5px] border-accent bg-surface' : n ? 'gap-3.5 border border-line bg-surface' : 'gap-3 border border-line bg-surface-2'}`} aria-label={v.name}>
+            <div className="flex items-center justify-between">
               <b>{v.name}</b>
-              <span className={n ? 'talking' : 'sub'}>{n ? `대화 중 · ${n}명` : '비어 있음'}</span>
+              <span className={n ? 'text-xs font-semibold text-live-text' : SUB}>{n ? `대화 중 · ${n}명` : '비어 있음'}</span>
             </div>
             {n > 0 && (
-              <div className="people">
+              <div className="flex flex-wrap gap-4">
                 {v.people.map((p) => (
                   <Person key={p.sid} p={p} user={byId[p.userId]} me={p.sid === socket.id} />
                 ))}
               </div>
             )}
             {!mine && (
-              <button className="enter" onClick={() => onJoin(v.id)}>
+              <button className="h-[38px] rounded-[10px] border border-line-strong bg-surface text-[13px] font-semibold hover:border-accent" onClick={() => onJoin(v.id)}>
                 들어가기
               </button>
             )}
           </section>
         );
       })}
-      <div className="members">
-        <div className="section">멤버</div>
+      <div className="flex flex-col gap-2.5 px-1.5 pt-4">
+        <div className="text-xs font-semibold text-muted">멤버</div>
         {others.map((u) => (
-          <div key={u.id} className={u.status === 'offline' ? 'member off' : 'member'}>
+          <div key={u.id} className={`flex items-center gap-2.5 ${u.status === 'offline' ? 'text-muted' : ''}`}>
             <Avatar user={u} size={28} />
-            <span className="member-name">
+            <span className="min-w-0 flex-1 truncate">
               {u.name}
               {u.id === session.userId && ' (나)'}
             </span>
-            <span className="sub">{STATUS[u.status]}</span>
+            <span className={SUB}>{STATUS[u.status]}</span>
           </div>
         ))}
       </div>
@@ -60,19 +61,19 @@ export function VoicePanel({ maru, members, onJoin, onCreate }) {
 function Person({ p, user, me }) {
   const badge = p.deafened ? ['headOff', '소리 꺼짐'] : p.muted ? ['micOff', '마이크 꺼짐'] : null;
   return (
-    <div className="person">
-      <span className={p.speaking && !p.muted ? 'avatar-wrap speaking' : 'avatar-wrap'}>
+    <div className="flex w-[60px] flex-col items-center gap-1.5">
+      <span className={`relative rounded-full transition-shadow duration-[120ms] ${p.speaking && !p.muted ? 'shadow-[0_0_0_3px_var(--color-surface),0_0_0_6px_var(--color-live)]' : ''}`}>
         <Avatar user={user} size={52} />
         {badge && (
-          <span className="mute-badge" role="img" aria-label={badge[1]}>
+          <span className="absolute -right-1 -bottom-1 flex size-[22px] items-center justify-center rounded-full bg-surface text-danger" role="img" aria-label={badge[1]}>
             <Icon name={badge[0]} size={13} />
           </span>
         )}
       </span>
-      <span className="person-name">
+      <span className="text-center text-xs wrap-anywhere">
         {user?.name}
         {me && ' (나)'}
-        {p.sharing && <span className="sub"> · 화면 공유</span>}
+        {p.sharing && <span className={SUB}> · 화면 공유</span>}
       </span>
     </div>
   );

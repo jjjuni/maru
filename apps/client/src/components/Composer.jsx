@@ -29,21 +29,21 @@ export function Composer({ channel }) {
   };
   return (
     <form
-      className="composer"
+      className="flex min-h-[52px] items-center gap-2.5 rounded-[14px] border border-line-2 bg-white pr-2 pl-3.5 focus-within:border-accent"
       onSubmit={(e) => {
         e.preventDefault();
         send();
       }}
     >
-      <label htmlFor="msg" className="sr">
+      <label htmlFor="msg" className="sr-only">
         메시지 입력
       </label>
-      <input id="msg" value={text} maxLength={2000} placeholder={`#${channel.name}에 메시지 보내기`} autoComplete="off" onChange={(e) => setText(e.target.value)} />
+      <input id="msg" className="h-12 min-w-0 flex-1 bg-transparent text-ink outline-none" value={text} maxLength={2000} placeholder={`#${channel.name}에 메시지 보내기`} autoComplete="off" onChange={(e) => setText(e.target.value)} />
       <input ref={fileRef} type="file" hidden onChange={pick} />
-      <button type="button" className="icon-btn" aria-label="파일 첨부" disabled={busy} onClick={() => fileRef.current.click()}>
+      <button type="button" className="flex size-9 items-center justify-center rounded-[10px] text-muted disabled:opacity-60" aria-label="파일 첨부" disabled={busy} onClick={() => fileRef.current.click()}>
         <Icon name="clip" />
       </button>
-      <button className="icon-btn send" aria-label="보내기">
+      <button className="flex size-9 items-center justify-center rounded-[10px] bg-accent text-surface" aria-label="보내기">
         <Icon name="send" />
       </button>
     </form>

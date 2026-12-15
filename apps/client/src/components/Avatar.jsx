@@ -1,8 +1,14 @@
+const DOT = { online: 'bg-live', away: 'bg-away', offline: 'bg-offline' };
+
 export function Avatar({ user, size, showStatus }) {
   return (
-    <span className="avatar" style={{ width: size, height: size, background: user?.status === 'offline' ? '#E4DBCD' : user?.color, fontSize: size > 40 ? 16 : size > 30 ? 13 : 12 }}>
+    // Size and the person's color are per-user values, so they stay inline.
+    <span
+      className="relative flex flex-none items-center justify-center rounded-full font-semibold text-ink"
+      style={{ width: size, height: size, background: user?.status === 'offline' ? 'var(--color-offline-avatar)' : user?.color, fontSize: size > 40 ? 16 : size > 30 ? 13 : 12 }}
+    >
       {user?.name?.[0] ?? '?'}
-      {showStatus && <span className={`st ${user.status}`} />}
+      {showStatus && <span className={`absolute -right-px -bottom-px size-[11px] rounded-full border-2 border-page ${DOT[user.status]}`} />}
     </span>
   );
 }

@@ -83,19 +83,19 @@ export default function App() {
   }, [channel?.id]);
 
   if (!name) return <NameGate onDone={setName} />;
-  if (!data) return <div className="loading">마루에 연결하는 중…</div>;
+  if (!data) return <div className="grid h-screen place-items-center text-muted">마루에 연결하는 중…</div>;
 
   const users = data.users;
   const me = users[session.userId];
 
   if (!maru) {
     return (
-      <div className="app">
+      <div className="flex h-screen min-w-[1000px] flex-col">
         <TopBar me={me} />
-        <div className="start-wrap">
-          <div className="card start">
+        <div className="grid flex-1 place-items-center overflow-y-auto p-6">
+          <div className="flex w-[420px] max-w-full flex-col items-center gap-3 rounded-[18px] border border-line bg-surface p-8">
             <Logo size={56} />
-            <h1>{me.name}님, 마루를 시작해볼까요?</h1>
+            <h1 className="mt-1 mb-2 text-center text-lg font-bold">{me.name}님, 마루를 시작해볼까요?</h1>
             <MaruStart key={inviteError} onEnter={enterMaru} error={inviteError} />
           </div>
         </div>
@@ -119,24 +119,24 @@ export default function App() {
   const members = maru.members.map((id) => users[id]).filter(Boolean);
 
   return (
-    <div className="app">
+    <div className="flex h-screen min-w-[1000px] flex-col">
       <TopBar me={me}>
         <MaruTabs marus={data.marus} current={maru} unread={unread} onSelect={(id) => enterMaru({ maruId: id })} onAdd={() => setModal('maru')} />
       </TopBar>
 
-      <div className="cols">
+      <div className="flex min-h-0 flex-1 gap-3 p-3">
         <ChannelList maru={maru} members={members} channel={channel} unread={unread} onSelect={setChannelId} onInvite={() => setModal('invite')} onAdd={() => setModal('text')} />
 
-        <main className="chat">
-          <div className="chat-head">
-            <h1>
-              <span className="hash">#</span> {channel.name}
+        <main className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] border border-line bg-surface">
+          <div className="flex h-[60px] flex-none items-center gap-2.5 border-b border-line-soft px-[22px]">
+            <h1 className="text-[17px] font-bold whitespace-nowrap">
+              <span className="text-accent">#</span> {channel.name}
             </h1>
-            {channel.desc && <span className="desc">{channel.desc}</span>}
+            {channel.desc && <span className="truncate text-[13px] text-muted">{channel.desc}</span>}
           </div>
           {myRoom && <Screens room={myRoom} users={users} />}
           <Messages list={messages[channel.id] ?? []} users={users} />
-          <div className="bottom">
+          <div className="flex flex-none flex-col gap-3 px-[22px] pb-5">
             {myRoom && <CallBar room={myRoom} />}
             <Composer channel={channel} />
           </div>

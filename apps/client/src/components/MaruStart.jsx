@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { socket } from '../socket.js';
 import { inviteCode } from '../lib/format.js';
 import { NameForm } from './NameForm.jsx';
+import { TRACK, tab } from './ui.js';
 
 export function MaruStart({ onEnter, error }) {
   const [mode, setMode] = useState(error ? 'join' : 'create');
@@ -16,12 +17,12 @@ export function MaruStart({ onEnter, error }) {
     onEnter(r);
   };
   return (
-    <div className="maru-start">
-      <div className="tabs seg" role="group" aria-label="시작 방법">
-        <button type="button" className={mode === 'create' ? 'tab on' : 'tab'} aria-pressed={mode === 'create'} onClick={() => setMode('create')}>
+    <div className="flex w-full flex-col gap-4">
+      <div className={`${TRACK} self-stretch`} role="group" aria-label="시작 방법">
+        <button type="button" className={`${tab(mode === 'create')} flex-1 justify-center`} aria-pressed={mode === 'create'} onClick={() => setMode('create')}>
           마루 만들기
         </button>
-        <button type="button" className={mode === 'join' ? 'tab on' : 'tab'} aria-pressed={mode === 'join'} onClick={() => setMode('join')}>
+        <button type="button" className={`${tab(mode === 'join')} flex-1 justify-center`} aria-pressed={mode === 'join'} onClick={() => setMode('join')}>
           마루 참가
         </button>
       </div>

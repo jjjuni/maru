@@ -4,13 +4,13 @@ import { Logo } from './Logo.jsx';
 
 export function TopBar({ me, children }) {
   return (
-    <header className="top">
-      <div className="brand">
+    <header className="flex min-h-16 items-center gap-4 border-b border-line-2 px-5 py-2.5">
+      <div className="flex items-center gap-2.5 text-xl font-bold tracking-[-0.02em]">
         <Logo />
         <span>마루</span>
       </div>
       {children}
-      <div className="profile" title={`${me.name} · ${STATUS[me.status]}`}>
+      <div className="ml-auto" title={`${me.name} · ${STATUS[me.status]}`}>
         <Avatar user={me} size={38} showStatus />
       </div>
     </header>

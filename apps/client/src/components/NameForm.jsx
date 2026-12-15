@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { FIELD, LABEL, PRIMARY, SUB } from './ui.js';
 
 // One-field form; onSubmit resolves to an error message, or nothing on success.
 export function NameForm({ label, placeholder, hint, button, error: initialError, maxLength = 30, onSubmit }) {
@@ -15,16 +16,18 @@ export function NameForm({ label, placeholder, hint, button, error: initialError
     setError(err);
   };
   return (
-    <form className="name-form" onSubmit={submit}>
-      <label htmlFor={id}>{label}</label>
-      <input id={id} value={v} maxLength={maxLength} placeholder={placeholder} autoFocus autoComplete="off" onChange={(e) => setV(e.target.value)} />
-      {hint && <p className="sub">{hint}</p>}
+    <form className="flex w-full flex-col gap-2" onSubmit={submit}>
+      <label htmlFor={id} className={LABEL}>
+        {label}
+      </label>
+      <input id={id} className={FIELD} value={v} maxLength={maxLength} placeholder={placeholder} autoFocus autoComplete="off" onChange={(e) => setV(e.target.value)} />
+      {hint && <p className={SUB}>{hint}</p>}
       {error && (
-        <p className="error" role="alert">
+        <p className="text-[13px] text-danger" role="alert">
           {error}
         </p>
       )}
-      <button className="primary" disabled={!v.trim() || busy}>
+      <button className={`mt-1.5 w-full ${PRIMARY}`} disabled={!v.trim() || busy}>
         {button}
       </button>
     </form>

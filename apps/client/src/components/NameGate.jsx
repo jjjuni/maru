@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Logo } from './Logo.jsx';
+import { FIELD, LABEL, PRIMARY } from './ui.js';
 
 const inviteFromUrl = new URLSearchParams(location.search).get('invite');
 
@@ -13,12 +14,12 @@ export function NameGate({ onDone }) {
     onDone(n);
   };
   return (
-    <form className="gate" onSubmit={submit}>
+    <form className="mx-auto mt-[18vh] flex max-w-[360px] flex-col items-center gap-3" onSubmit={submit}>
       <Logo size={64} />
-      <h1>{inviteFromUrl ? '마루에 초대받았어요' : '마루에 오신 걸 환영해요'}</h1>
-      <label htmlFor="nick">닉네임</label>
-      <input id="nick" value={v} maxLength={20} autoFocus onChange={(e) => setV(e.target.value)} />
-      <button className="primary" disabled={!v.trim()}>
+      <h1 className="mt-2 mb-3 text-xl font-bold">{inviteFromUrl ? '마루에 초대받았어요' : '마루에 오신 걸 환영해요'}</h1>
+      <label htmlFor="nick" className={`self-start ${LABEL}`}>닉네임</label>
+      <input id="nick" className={FIELD} value={v} maxLength={20} autoFocus onChange={(e) => setV(e.target.value)} />
+      <button className={`w-full ${PRIMARY}`} disabled={!v.trim()}>
         {inviteFromUrl ? '마루 들어가기' : '시작하기'}
       </button>
     </form>
