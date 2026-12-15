@@ -8,13 +8,14 @@ import { Server } from 'socket.io';
 const COLORS = ['#A9C4CC', '#B8C79E', '#CDB6D6', '#C9A27C', '#E3C08D', '#D7A9A0'];
 const MAX_FILE = 10 * 1024 * 1024;
 const MAX_HISTORY = 500;
-const DIST = fileURLToPath(new URL('./dist/', import.meta.url));
+// The built client (`npm run build`), served in production. In dev the client runs on Vite instead.
+const DIST = fileURLToPath(new URL('../../client/dist/', import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 const id = () => randomUUID().slice(0, 8);
 const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const reply = (ack, v) => typeof ack === 'function' && ack(v);
 
-// Built client for production (`npm run build`), with SPA fallback to index.html.
+// Static files from DIST, with SPA fallback to index.html.
 async function serveStatic(req, res) {
   try {
     const file = path.join(DIST, path.normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)));
@@ -28,7 +29,7 @@ async function serveStatic(req, res) {
 }
 
 // leaveGraceMs: how long a user may be fully disconnected (e.g. a page refresh) before they leave all their marus.
-export async function start(port = 3000, { dev = false, leaveGraceMs = 10_000 } = {}) {
+export async function start(port = 3000, { leaveGraceMs = 10_000 } = {}) {
   // shortcut: all state lives in memory and resets on restart; move to a DB when persistence matters.
   const marus = new Map(); // maruId -> { id, name, invite, members: Set<userId>, texts, voices }
   const users = new Map(); // userId -> { id, token, name, color, sockets: Set, away, leaveTimer }
@@ -93,7 +94,6 @@ export async function start(port = 3000, { dev = false, leaveGraceMs = 10_000 } 
     sync();
   };
 
-  let vite;
   const server = http.createServer((req, res) => {
     const m = req.url.match(/^\/files\/([\w-]+)$/);
     if (m) {
@@ -107,12 +107,10 @@ export async function start(port = 3000, { dev = false, leaveGraceMs = 10_000 } 
       });
       return res.end(f.data);
     }
-    if (vite) return vite.middlewares(req, res);
     serveStatic(req, res);
   });
 
-  // destroyUpgrade off so Vite's HMR websocket on the same server survives.
-  const io = new Server(server, { maxHttpBufferSize: MAX_FILE + 64 * 1024, destroyUpgrade: false });
+  const io = new Server(server, { maxHttpBufferSize: MAX_FILE + 64 * 1024 });
 
   io.on('connection', (socket) => {
     let user = null;
@@ -243,16 +241,11 @@ export async function start(port = 3000, { dev = false, leaveGraceMs = 10_000 } 
     });
   });
 
-  if (dev) {
-    const { createServer } = await import('vite');
-    const root = fileURLToPath(new URL('.', import.meta.url));
-    vite = await createServer({ root, appType: 'spa', server: { middlewareMode: true, hmr: { server } } });
-  }
   await new Promise((r) => server.listen(port, r));
-  return { server, io, port: server.address().port, close: () => { io.close(); vite?.close(); } };
+  return { server, io, port: server.address().port, close: () => io.close() };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { port } = await start(Number(process.env.PORT) || 3000, { dev: !process.argv.includes('--prod') });
+  const { port } = await start(Number(process.env.PORT) || 3000);
   console.log(`마루 → http://localhost:${port}`);
 }

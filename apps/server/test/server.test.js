@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { io as connect } from 'socket.io-client';
-import { start } from './server.js';
+import { start } from '../src/index.js';
 
 const GRACE = 100;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
