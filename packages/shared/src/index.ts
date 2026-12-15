@@ -81,7 +81,7 @@ export interface ClientToServerEvents {
   'maru:join': (d: { invite: string }, ack: Ack<{ maruId: string; messages: MessageMap }>) => void;
   'text:create': (d: { maruId: string; name: string }, ack: Ack<{ channelId: string }>) => void;
   'voice:create': (d: { maruId: string; name: string }, ack: Ack<{ ok: true }>) => void;
-  'message:send': (d: { channelId: string; text: string; file?: { name: string; data: ArrayBuffer | Uint8Array } }, ack: Ack<{ ok: true }>) => void;
+  'message:send': (d: { channelId: string; text?: string; file?: { name: string; data: ArrayBuffer | Uint8Array } }, ack: Ack<{ ok: true }>) => void;
   'voice:join': (d: { roomId: string }, ack: Ack<{ peers: string[] }>) => void;
   'voice:leave': () => void;
   'voice:update': (patch: VoicePatch) => void;

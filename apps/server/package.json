@@ -3,14 +3,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/index.js --port=3000",
-    "start": "node src/index.js",
-    "test": "node --test"
+    "dev": "node --watch src/index.ts --port=3000",
+    "start": "node src/index.ts",
+    "test": "node --test",
+    "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@maru/shared": "*",
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "socket.io-client": "^4.8.4"
   }
 }
