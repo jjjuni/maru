@@ -2,18 +2,21 @@
   "name": "maru",
   "private": true,
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "packages/*"
   ],
   "scripts": {
     "dev": "concurrently -n server,client -c yellow,cyan \"npm run dev -w apps/server\" \"npm run dev -w apps/client\"",
     "build": "npm run build -w apps/client",
     "start": "npm start -w apps/server",
-    "test": "npm test -w apps/server"
+    "test": "npm test -w apps/server",
+    "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "typescript": "^7.0.2"
   }
 }
