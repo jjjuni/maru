@@ -1,19 +1,25 @@
 import { useState } from 'react';
-import { socket } from '../socket.js';
-import { inviteCode } from '../lib/format.js';
-import { NameForm } from './NameForm.jsx';
-import { TRACK, tab } from './ui.js';
+import type { MessageMap } from '@maru/shared';
+import { socket } from '../socket.ts';
+import { inviteCode } from '../lib/format.ts';
+import { NameForm } from './NameForm.tsx';
+import { TRACK, tab } from './ui.ts';
 
-export function MaruStart({ onEnter, error }) {
-  const [mode, setMode] = useState(error ? 'join' : 'create');
-  const create = async (name) => {
+export interface Entered {
+  maruId: string;
+  messages?: MessageMap;
+}
+
+export function MaruStart({ onEnter, error }: { onEnter: (r: Entered) => void; error?: string | null }) {
+  const [mode, setMode] = useState<'create' | 'join'>(error ? 'join' : 'create');
+  const create = async (name: string) => {
     const r = await socket.emitWithAck('maru:create', { name });
-    if (r.error) return r.error;
+    if ('error' in r) return r.error;
     onEnter(r);
   };
-  const joinMaru = async (link) => {
+  const joinMaru = async (link: string) => {
     const r = await socket.emitWithAck('maru:join', { invite: inviteCode(link) });
-    if (r.error) return r.error;
+    if ('error' in r) return r.error;
     onEnter(r);
   };
   return (

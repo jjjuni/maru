@@ -1,4 +1,4 @@
-export function Logo({ size = 36 }) {
+export function Logo({ size = 36 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
       <rect x="4" y="4" width="56" height="56" rx="16" fill="#9A5B26" />

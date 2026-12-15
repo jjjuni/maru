@@ -1,12 +1,12 @@
-import { useState } from 'react';
-import { Logo } from './Logo.jsx';
-import { FIELD, LABEL, PRIMARY } from './ui.js';
+import { useState, type FormEvent } from 'react';
+import { Logo } from './Logo.tsx';
+import { FIELD, LABEL, PRIMARY } from './ui.ts';
 
 const inviteFromUrl = new URLSearchParams(location.search).get('invite');
 
-export function NameGate({ onDone }) {
+export function NameGate({ onDone }: { onDone: (name: string) => void }) {
   const [v, setV] = useState(localStorage.maruName ?? '');
-  const submit = (e) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
     const n = v.trim();
     if (!n) return;

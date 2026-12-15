@@ -1,12 +1,20 @@
-import { session, socket, voice } from '../socket.js';
-import { STATUS } from '../lib/format.js';
-import { Avatar } from './Avatar.jsx';
-import { Icon } from './Icon.jsx';
-import { MINI, SUB } from './ui.js';
+import type { Maru, PublicUser, Status, VoicePerson } from '@maru/shared';
+import { session, socket, voice } from '../socket.ts';
+import { STATUS } from '../lib/format.ts';
+import { Avatar } from './Avatar.tsx';
+import { Icon, type IconName } from './Icon.tsx';
+import { MINI, SUB } from './ui.ts';
 
-export function VoicePanel({ maru, members, onJoin, onCreate }) {
+interface Props {
+  maru: Maru;
+  members: PublicUser[];
+  onJoin: (roomId: string) => void;
+  onCreate: () => void;
+}
+
+export function VoicePanel({ maru, members, onJoin, onCreate }: Props) {
   const inVoice = new Set(maru.voices.flatMap((v) => v.people.map((p) => p.userId)));
-  const order = { online: 0, away: 1, offline: 2 };
+  const order: Record<Status, number> = { online: 0, away: 1, offline: 2 };
   const others = members.filter((u) => !inVoice.has(u.id)).sort((a, b) => order[a.status] - order[b.status]);
   const byId = Object.fromEntries(members.map((u) => [u.id, u]));
   return (
@@ -58,8 +66,8 @@ export function VoicePanel({ maru, members, onJoin, onCreate }) {
   );
 }
 
-function Person({ p, user, me }) {
-  const badge = p.deafened ? ['headOff', '소리 꺼짐'] : p.muted ? ['micOff', '마이크 꺼짐'] : null;
+function Person({ p, user, me }: { p: VoicePerson; user?: PublicUser; me: boolean }) {
+  const badge: [IconName, string] | null = p.deafened ? ['headOff', '소리 꺼짐'] : p.muted ? ['micOff', '마이크 꺼짐'] : null;
   return (
     <div className="flex w-[60px] flex-col items-center gap-1.5">
       <span className={`relative rounded-full transition-shadow duration-[120ms] ${p.speaking && !p.muted ? 'shadow-[0_0_0_3px_var(--color-surface),0_0_0_6px_var(--color-live)]' : ''}`}>

@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { socket, voice } from '../socket.js';
+import type { PublicUser, VoiceRoom } from '@maru/shared';
+import { socket, voice } from '../socket.ts';
 
-export function Screens({ room, users }) {
+export function Screens({ room, users }: { room: VoiceRoom; users: Record<string, PublicUser> }) {
   const sharers = room.people.filter((p) => p.sharing);
   if (!sharers.length) return null;
   return (
@@ -13,10 +14,10 @@ export function Screens({ room, users }) {
   );
 }
 
-function Video({ stream, label }) {
-  const ref = useRef();
+function Video({ stream, label }: { stream?: MediaStream | null; label: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
-    ref.current.srcObject = stream ?? null;
+    if (ref.current) ref.current.srcObject = stream ?? null;
   }, [stream]);
   return (
     <figure className="relative max-w-full flex-[1_0_320px] overflow-hidden rounded-[14px] bg-ink">

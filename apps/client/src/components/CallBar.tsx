@@ -1,11 +1,12 @@
-import { voice } from '../socket.js';
-import { Icon } from './Icon.jsx';
+import type { VoiceRoom } from '@maru/shared';
+import { voice } from '../socket.ts';
+import { Icon } from './Icon.tsx';
 
 const OFF = 'bg-call-off text-call-off-text';
-const roundBtn = (state) => `flex size-10 items-center justify-center rounded-full ${state || 'bg-call'}`;
+const roundBtn = (state: string | false | null) => `flex size-10 items-center justify-center rounded-full ${state || 'bg-call'}`;
 
-export function CallBar({ room }) {
-  const share = () => voice.toggleScreen().catch((e) => e.name !== 'NotAllowedError' && alert(`화면 공유를 시작할 수 없어요: ${e.message}`));
+export function CallBar({ room }: { room: VoiceRoom }) {
+  const share = () => voice.toggleScreen().catch((e: Error) => e.name !== 'NotAllowedError' && alert(`화면 공유를 시작할 수 없어요: ${e.message}`));
   return (
     <div className="flex flex-wrap items-center gap-1.5 self-center rounded-[28px] bg-ink py-1.5 pr-1.5 pl-4 text-surface" role="region" aria-label="음성 연결">
       <span className="size-2 rounded-full bg-live-dot" />

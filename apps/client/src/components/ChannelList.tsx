@@ -1,7 +1,18 @@
-import { Icon } from './Icon.jsx';
-import { MINI, SUB } from './ui.js';
+import type { Maru, PublicUser, TextChannel } from '@maru/shared';
+import { Icon } from './Icon.tsx';
+import { MINI, SUB } from './ui.ts';
 
-export function ChannelList({ maru, members, channel, unread, onSelect, onInvite, onAdd }) {
+interface Props {
+  maru: Maru;
+  members: PublicUser[];
+  channel: TextChannel;
+  unread: Record<string, number>;
+  onSelect: (channelId: string) => void;
+  onInvite: () => void;
+  onAdd: () => void;
+}
+
+export function ChannelList({ maru, members, channel, unread, onSelect, onInvite, onAdd }: Props) {
   return (
     <aside className="flex w-60 flex-none flex-col gap-1 overflow-y-auto px-2.5 py-4" aria-label="텍스트채팅">
       <div className="px-2.5 pb-3.5">

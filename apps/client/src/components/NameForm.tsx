@@ -1,19 +1,29 @@
-import { useId, useState } from 'react';
-import { FIELD, LABEL, PRIMARY, SUB } from './ui.js';
+import { useId, useState, type FormEvent } from 'react';
+import { FIELD, LABEL, PRIMARY, SUB } from './ui.ts';
 
 // One-field form; onSubmit resolves to an error message, or nothing on success.
-export function NameForm({ label, placeholder, hint, button, error: initialError, maxLength = 30, onSubmit }) {
+interface Props {
+  label: string;
+  placeholder: string;
+  hint?: string;
+  button: string;
+  error?: string | null;
+  maxLength?: number;
+  onSubmit: (value: string) => Promise<string | void>;
+}
+
+export function NameForm({ label, placeholder, hint, button, error: initialError, maxLength = 30, onSubmit }: Props) {
   const id = useId();
   const [v, setV] = useState('');
   const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
-  const submit = async (e) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!v.trim() || busy) return;
     setBusy(true);
     const err = await onSubmit(v.trim());
     setBusy(false);
-    setError(err);
+    setError(err || null);
   };
   return (
     <form className="flex w-full flex-col gap-2" onSubmit={submit}>

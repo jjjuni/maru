@@ -1,34 +1,35 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { session, socket, voice } from './socket.js';
-import { inviteLink } from './lib/format.js';
-import { CallBar } from './components/CallBar.jsx';
-import { ChannelList } from './components/ChannelList.jsx';
-import { Composer } from './components/Composer.jsx';
-import { InviteLink } from './components/InviteLink.jsx';
-import { Logo } from './components/Logo.jsx';
-import { MaruStart } from './components/MaruStart.jsx';
-import { MaruTabs } from './components/MaruTabs.jsx';
-import { Messages } from './components/Messages.jsx';
-import { Modal } from './components/Modal.jsx';
-import { NameForm } from './components/NameForm.jsx';
-import { NameGate } from './components/NameGate.jsx';
-import { Screens } from './components/Screens.jsx';
-import { TopBar } from './components/TopBar.jsx';
-import { VoicePanel } from './components/VoicePanel.jsx';
+import type { ChatMessage, MessageMap, State } from '@maru/shared';
+import { session, socket, voice } from './socket.ts';
+import { inviteLink } from './lib/format.ts';
+import { CallBar } from './components/CallBar.tsx';
+import { ChannelList } from './components/ChannelList.tsx';
+import { Composer } from './components/Composer.tsx';
+import { InviteLink } from './components/InviteLink.tsx';
+import { Logo } from './components/Logo.tsx';
+import { MaruStart, type Entered } from './components/MaruStart.tsx';
+import { MaruTabs } from './components/MaruTabs.tsx';
+import { Messages } from './components/Messages.tsx';
+import { Modal } from './components/Modal.tsx';
+import { NameForm } from './components/NameForm.tsx';
+import { NameGate } from './components/NameGate.tsx';
+import { Screens } from './components/Screens.tsx';
+import { TopBar } from './components/TopBar.tsx';
+import { VoicePanel } from './components/VoicePanel.tsx';
 
 export default function App() {
-  const [name, setName] = useState(null);
-  const [data, setData] = useState(null);
-  const [messages, setMessages] = useState({});
-  const [maruId, setMaruId] = useState(null);
-  const [channelId, setChannelId] = useState(null);
-  const [unread, setUnread] = useState({});
-  const [modal, setModal] = useState(null); // 'maru' | 'text' | 'voice' | 'invite'
-  const [inviteError, setInviteError] = useState(null);
-  const [, rerender] = useReducer((x) => x + 1, 0);
-  const activeRef = useRef();
+  const [name, setName] = useState<string | null>(null);
+  const [data, setData] = useState<State | null>(null);
+  const [messages, setMessages] = useState<MessageMap>({});
+  const [maruId, setMaruId] = useState<string | null>(null);
+  const [channelId, setChannelId] = useState<string | null>(null);
+  const [unread, setUnread] = useState<Record<string, number>>({});
+  const [modal, setModal] = useState<'maru' | 'text' | 'voice' | 'invite' | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [, rerender] = useReducer((x: number) => x + 1, 0);
+  const activeRef = useRef<string | undefined>(undefined);
 
-  const enterMaru = (res) => {
+  const enterMaru = (res: Entered) => {
     setMessages((m) => ({ ...m, ...res.messages }));
     setMaruId(res.maruId);
     setChannelId(null);
@@ -40,7 +41,7 @@ export default function App() {
     voice.onChange = rerender;
     const onConnect = () =>
       socket.emit('hello', { token: sessionStorage.maruToken, name }, async (res) => {
-        if (res.error) return setInviteError(res.error);
+        if ('error' in res) return setInviteError(res.error);
         sessionStorage.maruToken = res.token;
         session.userId = res.userId;
         setMessages(res.messages);
@@ -49,15 +50,15 @@ export default function App() {
         if (code) {
           history.replaceState(null, '', '/');
           const r = await socket.emitWithAck('maru:join', { invite: code });
-          if (r.error) setInviteError(r.error);
+          if ('error' in r) setInviteError(r.error);
           else enterMaru(r);
         }
       });
-    const onState = (s) => {
+    const onState = (s: State) => {
       setData(s);
       voice.onState(s);
     };
-    const onMessage = ({ channelId: cid, message }) => {
+    const onMessage = ({ channelId: cid, message }: { channelId: string; message: ChatMessage }) => {
       setMessages((m) => ({ ...m, [cid]: [...(m[cid] ?? []), message] }));
       if (cid !== activeRef.current && message.userId !== session.userId) setUnread((u) => ({ ...u, [cid]: (u[cid] ?? 0) + 1 }));
     };
@@ -76,7 +77,8 @@ export default function App() {
   }, [name]);
 
   const maru = data?.marus.find((m) => m.id === maruId) ?? data?.marus[0];
-  const channel = maru?.texts.find((c) => c.id === channelId) ?? maru?.texts[0];
+  // Every maru starts with a text channel and channels cannot be deleted, so a maru always has one.
+  const channel = (maru?.texts.find((c) => c.id === channelId) ?? maru?.texts[0])!;
   activeRef.current = channel?.id;
   useEffect(() => {
     if (channel) setUnread((u) => ({ ...u, [channel.id]: 0 }));
@@ -103,20 +105,20 @@ export default function App() {
     );
   }
 
-  const createText = async (n) => {
+  const createText = async (n: string) => {
     const r = await socket.emitWithAck('text:create', { maruId: maru.id, name: n });
-    if (r.error) return r.error;
+    if ('error' in r) return r.error;
     setChannelId(r.channelId);
     setModal(null);
   };
-  const createVoice = async (n) => {
+  const createVoice = async (n: string) => {
     const r = await socket.emitWithAck('voice:create', { maruId: maru.id, name: n });
-    if (r.error) return r.error;
+    if ('error' in r) return r.error;
     setModal(null);
   };
-  const join = (roomId) => voice.join(roomId).catch((e) => alert(`음성채팅에 들어갈 수 없어요: ${e.message}`));
+  const join = (roomId: string) => voice.join(roomId).catch((e: Error) => alert(`음성채팅에 들어갈 수 없어요: ${e.message}`));
   const myRoom = voice.roomId && data.marus.flatMap((m) => m.voices).find((v) => v.id === voice.roomId);
-  const members = maru.members.map((id) => users[id]).filter(Boolean);
+  const members = maru.members.flatMap((id) => users[id] ?? []);
 
   return (
     <div className="flex h-screen min-w-[1000px] flex-col">

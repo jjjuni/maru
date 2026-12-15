@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
-import { FIELD, LABEL, PRIMARY, SUB } from './ui.js';
+import { FIELD, LABEL, PRIMARY, SUB } from './ui.ts';
 
-export function InviteLink({ link }) {
+export function InviteLink({ link }: { link: string }) {
   const id = useId();
   const [copied, setCopied] = useState(false);
   const copy = () =>

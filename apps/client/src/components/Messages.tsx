@@ -1,14 +1,16 @@
 import { Fragment, useEffect, useRef } from 'react';
-import { session } from '../socket.js';
-import { fmtDay, fmtSize, fmtTime } from '../lib/format.js';
-import { Avatar } from './Avatar.jsx';
-import { Icon } from './Icon.jsx';
-import { SUB } from './ui.js';
+import type { ChatMessage, PublicUser } from '@maru/shared';
+import { session } from '../socket.ts';
+import { fmtDay, fmtSize, fmtTime } from '../lib/format.ts';
+import { Avatar } from './Avatar.tsx';
+import { Icon } from './Icon.tsx';
+import { SUB } from './ui.ts';
 
-export function Messages({ list, users }) {
-  const ref = useRef();
+export function Messages({ list, users }: { list: ChatMessage[]; users: Record<string, PublicUser> }) {
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    ref.current.scrollTop = ref.current.scrollHeight;
+    const el = ref.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [list]);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px] py-5 [&>:first-child]:mt-auto" ref={ref}>
@@ -26,7 +28,7 @@ export function Messages({ list, users }) {
   );
 }
 
-function Message({ m, user, mine }) {
+function Message({ m, user, mine }: { m: ChatMessage; user?: PublicUser; mine: boolean }) {
   const body = (
     <>
       {m.text && <div className={`px-3.5 py-2.5 leading-[1.55] whitespace-pre-wrap wrap-anywhere ${mine ? 'rounded-[14px_4px_14px_14px] bg-bubble-mine' : 'rounded-[4px_14px_14px_14px] bg-bubble'}`}>{m.text}</div>}

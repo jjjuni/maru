@@ -1,7 +1,16 @@
-import { Icon } from './Icon.jsx';
-import { TRACK, tab } from './ui.js';
+import type { Maru } from '@maru/shared';
+import { Icon } from './Icon.tsx';
+import { TRACK, tab } from './ui.ts';
 
-export function MaruTabs({ marus, current, unread, onSelect, onAdd }) {
+interface Props {
+  marus: Maru[];
+  current: Maru;
+  unread: Record<string, number>;
+  onSelect: (maruId: string) => void;
+  onAdd: () => void;
+}
+
+export function MaruTabs({ marus, current, unread, onSelect, onAdd }: Props) {
   return (
     <nav className={`${TRACK} flex-wrap`} aria-label="내 마루">
       {marus.map((m) => {
