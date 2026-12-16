@@ -66,6 +66,14 @@ test('membership, invites, chat, voice signaling, files, auto-leave', async () =
     b.s.emit('signal', { to: a.s.id!, data: { candidate: { candidate: 'from-b' } } });
     assert.deepEqual(await sig, { from: b.s.id, data: { candidate: { candidate: 'from-b' } } });
 
+    // A tab reconnecting with its token while the server still holds its old connection (a phone back from the
+    // background): the old connection is dropped, so the user isn't left in the voice room twice.
+    const dropped = new Promise((r) => b.s.once('disconnect', r));
+    const b2 = await client('b', b.res.token);
+    await dropped;
+    assert.equal(b2.res.userId, b.res.userId);
+    assert.deepEqual((await freshState(a.s)).marus[0].voices[0].people.map((p) => p.sid), [a.s.id]);
+
     // Files are served as downloads only.
     const msg = next(a.s, 'message');
     await a.s.emitWithAck('message:send', { channelId: chan, file: { name: 'x.html', data: Buffer.from('<script>1</script>') } });
@@ -81,7 +89,7 @@ test('membership, invites, chat, voice signaling, files, auto-leave', async () =
     assert.equal(a2.res.state.marus.length, 1);
 
     // Closing the browser: b leaves after the grace period; maru survives while a is in it.
-    b.s.disconnect();
+    b2.s.disconnect();
     await wait(GRACE + 50);
     const st = await freshState(a2.s);
     assert.deepEqual(st.marus[0].members, [a.res.userId]);

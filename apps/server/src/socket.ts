@@ -49,6 +49,10 @@ export function attachSocket(server: HttpServer, store: Store, { leaveGraceMs }:
       if (!name) return reply(ack, { error: '닉네임을 입력해주세요' });
       const u = store.userByToken(d?.token) ?? store.createUser();
       user = u;
+      // The token belongs to one tab, so a new connection with it means the tab reconnected: its older connections are dead.
+      // A phone back from the background reconnects before the server notices its old connection dropped (~45s ping
+      // timeout); without this, that ghost stays in the voice room and the user shows up twice once they rejoin.
+      for (const old of u.sockets) old.disconnect(true);
       clearTimeout(u.leaveTimer);
       u.name = name;
       u.sockets.add(socket);
