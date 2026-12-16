@@ -6,7 +6,7 @@ export function Screens({ room, users }: { room: VoiceRoom; users: Record<string
   const sharers = room.people.filter((p) => p.sharing);
   if (!sharers.length) return null;
   return (
-    <div className="flex flex-none gap-3 overflow-x-auto px-[22px] pt-3">
+    <div className="flex flex-none gap-3 overflow-x-auto px-3 pt-3 lg:px-[22px]">
       {sharers.map((p) => (
         <Video key={p.sid} stream={p.sid === socket.id ? voice.screen : voice.peers.get(p.sid)?.screen} label={`${users[p.userId]?.name ?? ''}님의 화면`} />
       ))}

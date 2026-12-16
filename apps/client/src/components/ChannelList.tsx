@@ -14,7 +14,7 @@ interface Props {
 
 export function ChannelList({ maru, members, channel, unread, onSelect, onInvite, onAdd }: Props) {
   return (
-    <aside className="flex w-60 flex-none flex-col gap-1 overflow-y-auto px-2.5 py-4" aria-label="텍스트채팅">
+    <aside className="flex w-60 max-w-[80vw] flex-none flex-col gap-1 overflow-y-auto px-2.5 py-4" aria-label="텍스트채팅">
       <div className="px-2.5 pb-3.5">
         <div className="text-[17px] font-bold">{maru.name}</div>
         <div className={SUB}>

@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import type { ChatMessage, MessageMap, State } from '@maru/shared';
 import { session, socket, voice } from './socket.ts';
 import { inviteLink } from './lib/format.ts';
+import { Icon } from './components/Icon.tsx';
 import { CallBar } from './components/CallBar.tsx';
 import { ChannelList } from './components/ChannelList.tsx';
 import { Composer } from './components/Composer.tsx';
@@ -26,6 +27,7 @@ export default function App() {
   const [unread, setUnread] = useState<Record<string, number>>({});
   const [modal, setModal] = useState<'maru' | 'text' | 'voice' | 'invite' | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
+  const [drawer, setDrawer] = useState<'channels' | 'voice' | null>(null); // side panels on narrow screens
   const [, rerender] = useReducer((x: number) => x + 1, 0);
   const activeRef = useRef<string | undefined>(undefined);
 
@@ -81,6 +83,13 @@ export default function App() {
   const channel = (maru?.texts.find((c) => c.id === channelId) ?? maru?.texts[0])!;
   activeRef.current = channel?.id;
   useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawer(null);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [drawer]);
+
+  useEffect(() => {
     if (channel) setUnread((u) => ({ ...u, [channel.id]: 0 }));
   }, [channel?.id]);
 
@@ -92,10 +101,10 @@ export default function App() {
 
   if (!maru) {
     return (
-      <div className="flex h-screen min-w-[1000px] flex-col">
+      <div className="flex h-dvh flex-col">
         <TopBar me={me} />
-        <div className="grid flex-1 place-items-center overflow-y-auto p-6">
-          <div className="flex w-[420px] max-w-full flex-col items-center gap-3 rounded-[18px] border border-line bg-surface p-8">
+        <div className="grid flex-1 place-items-center overflow-y-auto p-4 sm:p-6">
+          <div className="flex w-[420px] max-w-full flex-col items-center gap-3 rounded-[18px] border border-line bg-surface p-6 sm:p-8">
             <Logo size={56} />
             <h1 className="mt-1 mb-2 text-center text-lg font-bold">{me.name}님, 마루를 시작해볼까요?</h1>
             <MaruStart key={inviteError} onEnter={enterMaru} error={inviteError} />
@@ -116,35 +125,67 @@ export default function App() {
     if ('error' in r) return r.error;
     setModal(null);
   };
-  const join = (roomId: string) => voice.join(roomId).catch((e: Error) => alert(`음성채팅에 들어갈 수 없어요: ${e.message}`));
+  const join = (roomId: string) => {
+    setDrawer(null);
+    voice.join(roomId).catch((e: Error) => alert(`음성채팅에 들어갈 수 없어요: ${e.message}`));
+  };
   const myRoom = voice.roomId && data.marus.flatMap((m) => m.voices).find((v) => v.id === voice.roomId);
   const members = maru.members.flatMap((id) => users[id] ?? []);
+  const talking = maru.voices.reduce((n, v) => n + v.people.length, 0);
+  // On wide screens the side panels are plain columns; below lg they slide over the chat as drawers.
+  const panel = (which: 'channels' | 'voice') =>
+    drawer === which ? `fixed inset-y-0 z-40 flex bg-page p-2 shadow-xl ${which === 'channels' ? 'left-0' : 'right-0'} lg:static lg:z-auto lg:bg-transparent lg:p-0 lg:shadow-none` : 'hidden lg:flex';
+  const headBtn = 'relative flex h-9 min-w-9 flex-none items-center justify-center gap-1 rounded-[10px] px-2 text-ink-2 hover:bg-track lg:hidden';
 
   return (
-    <div className="flex h-screen min-w-[1000px] flex-col">
+    <div className="flex h-dvh flex-col">
       <TopBar me={me}>
         <MaruTabs marus={data.marus} current={maru} unread={unread} onSelect={(id) => enterMaru({ maruId: id })} onAdd={() => setModal('maru')} />
       </TopBar>
 
-      <div className="flex min-h-0 flex-1 gap-3 p-3">
-        <ChannelList maru={maru} members={members} channel={channel} unread={unread} onSelect={setChannelId} onInvite={() => setModal('invite')} onAdd={() => setModal('text')} />
+      <div className="flex min-h-0 flex-1 gap-3 p-2 lg:p-3">
+        {drawer && <button className="fixed inset-0 z-30 bg-ink/35 lg:hidden" aria-label="패널 닫기" onClick={() => setDrawer(null)} />}
+        <div className={panel('channels')}>
+          <ChannelList
+            maru={maru}
+            members={members}
+            channel={channel}
+            unread={unread}
+            onSelect={(id) => {
+              setChannelId(id);
+              setDrawer(null);
+            }}
+            onInvite={() => setModal('invite')}
+            onAdd={() => setModal('text')}
+          />
+        </div>
 
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] border border-line bg-surface">
-          <div className="flex h-[60px] flex-none items-center gap-2.5 border-b border-line-soft px-[22px]">
-            <h1 className="text-[17px] font-bold whitespace-nowrap">
+          <div className="flex h-[60px] flex-none items-center gap-2.5 border-b border-line-soft px-3 lg:px-[22px]">
+            <button className={headBtn} aria-label="채널 목록" aria-expanded={drawer === 'channels'} onClick={() => setDrawer('channels')}>
+              <Icon name="menu" />
+              {maru.texts.some((c) => c.id !== channel.id && unread[c.id]) && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-danger" role="img" aria-label="새 메시지" />}
+            </button>
+            <h1 className="min-w-0 truncate text-[17px] font-bold sm:shrink-0">
               <span className="text-accent">#</span> {channel.name}
             </h1>
-            {channel.desc && <span className="truncate text-[13px] text-muted">{channel.desc}</span>}
+            {channel.desc && <span className="truncate text-[13px] text-muted max-sm:hidden">{channel.desc}</span>}
+            <button className={`ml-auto ${headBtn}`} aria-label={`음성채팅 ${talking}명`} aria-expanded={drawer === 'voice'} onClick={() => setDrawer('voice')}>
+              <Icon name="head" />
+              {talking > 0 && <span className="text-[13px] font-semibold text-live-text">{talking}</span>}
+            </button>
           </div>
           {myRoom && <Screens room={myRoom} users={users} />}
           <Messages list={messages[channel.id] ?? []} users={users} />
-          <div className="flex flex-none flex-col gap-3 px-[22px] pb-5">
+          <div className="flex flex-none flex-col gap-3 px-3 pb-3 lg:px-[22px] lg:pb-5">
             {myRoom && <CallBar room={myRoom} />}
             <Composer channel={channel} />
           </div>
         </main>
 
-        <VoicePanel maru={maru} members={members} onJoin={join} onCreate={() => setModal('voice')} />
+        <div className={panel('voice')}>
+          <VoicePanel maru={maru} members={members} onJoin={join} onCreate={() => setModal('voice')} />
+        </div>
       </div>
 
       {modal === 'maru' && (

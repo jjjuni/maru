@@ -13,7 +13,7 @@ export function Messages({ list, users }: { list: ChatMessage[]; users: Record<s
     if (el) el.scrollTop = el.scrollHeight;
   }, [list]);
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px] py-5 [&>:first-child]:mt-auto" ref={ref}>
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-4 lg:px-[22px] lg:py-5 [&>:first-child]:mt-auto" ref={ref}>
       {list.length === 0 && <div className="self-center text-muted">아직 메시지가 없어요. 첫 메시지를 남겨보세요.</div>}
       {list.map((m, i) => {
         const day = fmtDay(m.at);
@@ -49,14 +49,14 @@ function Message({ m, user, mine }: { m: ChatMessage; user?: PublicUser; mine: b
   );
   if (mine) {
     return (
-      <div className="flex max-w-[480px] flex-col items-end gap-1 self-end">
+      <div className="flex max-w-[min(480px,85%)] flex-col items-end gap-1 self-end">
         <div className="text-xs text-faint">{fmtTime(m.at)}</div>
         {body}
       </div>
     );
   }
   return (
-    <div className="flex max-w-[520px] items-start gap-2.5">
+    <div className="flex max-w-[min(520px,90%)] items-start gap-2.5">
       <Avatar user={user} size={34} />
       <div className="flex min-w-0 flex-col gap-1">
         <div className="text-[13px]">

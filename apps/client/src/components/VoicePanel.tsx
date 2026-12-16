@@ -18,7 +18,7 @@ export function VoicePanel({ maru, members, onJoin, onCreate }: Props) {
   const others = members.filter((u) => !inVoice.has(u.id)).sort((a, b) => order[a.status] - order[b.status]);
   const byId = Object.fromEntries(members.map((u) => [u.id, u]));
   return (
-    <aside className="flex w-[300px] flex-none flex-col gap-3 overflow-y-auto py-1" aria-label="음성채팅">
+    <aside className="flex w-[300px] max-w-[85vw] flex-none flex-col gap-3 overflow-y-auto py-1" aria-label="음성채팅">
       <div className="flex items-center justify-between px-1.5 pt-3">
         <h2 className="text-[15px] font-bold">음성채팅</h2>
         <button className={MINI} aria-label="음성채팅 추가" onClick={onCreate}>
