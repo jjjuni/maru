@@ -70,7 +70,7 @@ function Person({ p, user, me }: { p: VoicePerson; user?: PublicUser; me: boolea
   const badge: [IconName, string] | null = p.deafened ? ['headOff', '소리 꺼짐'] : p.muted ? ['micOff', '마이크 꺼짐'] : null;
   return (
     <div className="flex w-[60px] flex-col items-center gap-1.5">
-      <span className={`relative rounded-full transition-shadow duration-[120ms] ${p.speaking && !p.muted ? 'shadow-[0_0_0_3px_var(--color-surface),0_0_0_6px_var(--color-live)]' : ''}`}>
+      <span className={`relative rounded-full transition-shadow duration-[120ms] ${(voice.speaking.has(p.sid) || p.speaking) && !p.muted ? 'shadow-[0_0_0_3px_var(--color-surface),0_0_0_6px_var(--color-live)]' : ''}`}>
         <Avatar user={user} size={52} />
         {badge && (
           <span className="absolute -right-1 -bottom-1 flex size-[22px] items-center justify-center rounded-full bg-surface text-danger" role="img" aria-label={badge[1]}>

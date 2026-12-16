@@ -26,7 +26,7 @@ export class Voice {
   roomId: string | null = null;
   muted = false;
   deafened = false;
-  speaking = false;
+  speaking = new Set<string>(); // socket ids heard talking right now, ourselves included
   mic: MediaStream | null = null;
   screen: MediaStream | null = null;
   onChange = () => {}; // set by the UI
@@ -34,6 +34,7 @@ export class Voice {
   private socket: MaruSocket;
   private ctx?: AudioContext;
   private timer?: ReturnType<typeof setInterval>;
+  private meters = new Map<string, { analyser: AnalyserNode; lastLoud: number }>(); // by socket id
 
   constructor(socket: MaruSocket) {
     this.socket = socket;
@@ -48,15 +49,27 @@ export class Voice {
 
   async join(roomId: string) {
     if (this.roomId) this.leave();
-    this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    // Made before the first await, while the tap on "들어가기" still counts: phones keep an AudioContext created
+    // later suspended, so speaking detection there heard nothing.
+    const ctx = new AudioContext();
+    void ctx.resume();
+    try {
+      this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch (e) {
+      void ctx.close();
+      throw e;
+    }
     const res = await this.socket.emitWithAck('voice:join', { roomId });
     if ('error' in res) {
       this.mic.getTracks().forEach((t) => t.stop());
+      void ctx.close();
       throw new Error(res.error);
     }
     this.roomId = roomId;
     this.muted = false;
     this.deafened = false;
+    this.ctx = ctx;
+    this.meter(this.socket.id!, this.mic);
     this.watchSpeaking();
     // The newcomer offers to everyone already in the room; they create their side on the first signal.
     res.peers.forEach((sid) => this.peer(sid));
@@ -70,7 +83,10 @@ export class Voice {
     this.peers.clear();
     this.mic?.getTracks().forEach((t) => t.stop());
     clearInterval(this.timer);
-    this.ctx?.close();
+    void this.ctx?.close();
+    this.ctx = undefined;
+    this.meters.clear();
+    this.speaking.clear();
     this.roomId = null;
     if (notify) this.socket.emit('voice:leave');
     this.onChange();
@@ -86,6 +102,8 @@ export class Voice {
       if (!sids.includes(sid)) {
         this.close(p);
         this.peers.delete(sid);
+        this.meters.delete(sid);
+        this.speaking.delete(sid);
       }
     }
   }
@@ -117,6 +135,7 @@ export class Voice {
       if (track.kind === 'audio') {
         p.audio.srcObject = stream;
         p.audio.play().catch(() => {});
+        this.meter(sid, stream);
       } else {
         p.screen = stream;
       }
@@ -196,24 +215,35 @@ export class Voice {
     this.onChange();
   }
 
-  watchSpeaking() {
-    this.ctx = new AudioContext();
+  private meter(sid: string, stream: MediaStream) {
+    if (!this.ctx) return;
     const analyser = this.ctx.createAnalyser();
     analyser.fftSize = 512;
-    this.ctx.createMediaStreamSource(this.mic!).connect(analyser);
-    const buf = new Uint8Array(analyser.fftSize);
-    let lastLoud = 0;
-    this.speaking = false;
+    this.ctx.createMediaStreamSource(stream).connect(analyser);
+    this.meters.set(sid, { analyser, lastLoud: 0 });
+  }
+
+  // Who is speaking, judged from the audio this browser actually has: our mic, and what each peer sends us.
+  // Measuring peers here means their ring shows even when their own device can't measure itself.
+  private watchSpeaking() {
+    const buf = new Uint8Array(512);
     this.timer = setInterval(() => {
-      analyser.getByteTimeDomainData(buf);
-      let sum = 0;
-      for (const v of buf) sum += ((v - 128) / 128) ** 2;
-      if (!this.muted && Math.sqrt(sum / buf.length) > SPEAKING_RMS) lastLoud = Date.now();
-      const speaking = Date.now() - lastLoud < 400; // hold briefly so the ring doesn't flicker between words
-      if (speaking !== this.speaking) {
-        this.speaking = speaking;
-        this.socket.emit('voice:update', { speaking });
+      const now = Date.now();
+      let changed = false;
+      for (const [sid, m] of this.meters) {
+        m.analyser.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (const v of buf) sum += ((v - 128) / 128) ** 2;
+        if (Math.sqrt(sum / buf.length) > SPEAKING_RMS) m.lastLoud = now;
+        const on = now - m.lastLoud < 400; // hold briefly so the ring doesn't flicker between words
+        if (on === this.speaking.has(sid)) continue;
+        if (on) this.speaking.add(sid);
+        else this.speaking.delete(sid);
+        changed = true;
+        // Our own voice also goes to the server, so people outside the room see the ring too.
+        if (sid === this.socket.id) this.socket.emit('voice:update', { speaking: on });
       }
+      if (changed) this.onChange();
     }, 100);
   }
 }
