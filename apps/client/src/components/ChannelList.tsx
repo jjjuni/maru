@@ -1,6 +1,6 @@
 import type { Maru, PublicUser, TextChannel } from '@maru/shared';
 import { Icon } from './Icon.tsx';
-import { MINI, SUB } from './ui.ts';
+import { MINI, OUTLINE, SUB } from './ui.ts';
 
 interface Props {
   maru: Maru;
@@ -20,7 +20,7 @@ export function ChannelList({ maru, members, channel, unread, onSelect, onInvite
         <div className={SUB}>
           멤버 {members.length}명 · {members.filter((u) => u.status !== 'offline').length}명 접속 중
         </div>
-        <button className="mt-2.5 inline-flex h-[34px] items-center gap-1.5 rounded-[10px] border border-line-strong bg-surface px-3 text-[13px] font-semibold text-accent hover:border-accent" onClick={onInvite}>
+        <button className={`mt-2.5 ${OUTLINE}`} onClick={onInvite}>
           <Icon name="link" size={16} />
           초대하기
         </button>
